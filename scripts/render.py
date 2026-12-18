@@ -1,0 +1,23 @@
+"""Assemble the self-contained HTML consumed by Tauri."""
+import base64
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1]
+src = root / 'src'
+html = (src / 'index.html').read_text(encoding='utf-8')
+for name in ('avatars.png', 'sky.jpg', 'app.js'):
+    token = '{{' + name + '}}'
+    if html.count(token) != 1:
+        raise ValueError(f'Expected one {token} in index.html')
+    if name == 'app.js':
+        value = (src / name).read_text(encoding='utf-8').replace('/* desktop adapter */', (src / 'desktop.js').read_text(encoding='utf-8'))
+    else:
+        value = base64.b64encode((src / 'assets' / name).read_bytes()).decode('ascii')
+    html = html.replace(token, value)
+build = root / 'build'
+build.mkdir(exist_ok=True)
+(build / 'index.html').write_text(html, encoding='utf-8')
+
+web = build / 'web'
+web.mkdir(exist_ok=True)
+(web / 'index.html').write_text(html, encoding='utf-8')

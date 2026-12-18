@@ -1,0 +1,14 @@
+{
+  "lead":"Antigravity",
+  "backup":"Codex",
+  "routes":[
+    ["hy4flash-free","hy4flash","deepseek-v4.1-flash"],
+    ["Kimi","deepseek-v4.1-flash","gpt-6.2-sol"],
+    ["Kimi","deepseek-v4.1-flash","gpt-6.2-sol"],
+    ["Kimi","gpt-6.2-sol","gpt-6.3-astra"],
+    ["gpt-6.3-astra","Kimi","gpt-6.2-sol"]
+  ],
+  "parallel":1,
+  "allowOverride":true,
+  "escalate":true
+}

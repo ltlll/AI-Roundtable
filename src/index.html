@@ -1,0 +1,178 @@
+<!doctype html><meta charset=utf-8><style>
+*{box-sizing:border-box}body{margin:0;display:flex;height:100vh;color:#213b39;font:14px -apple-system;background:#fcfcfa}aside{width:225px;background:#edf2ee;padding:25px 15px;display:flex;flex-direction:column}main{flex:1;min-width:0;display:flex;flex-direction:column}h2{font-size:19px;margin:0 8px 25px}button,select,input,textarea{font:inherit;color:inherit;border:none;background:none;outline-color:#388875}button,select{cursor:pointer;border-radius:9px;padding:9px}button:hover,select:hover{background:#dce8e1}button:disabled{opacity:.5;cursor:default}.primary{background:#176957;color:white;padding:11px 17px}.primary:hover{background:#105244}small{font-size:12px;color:#70837e}aside small{margin:25px 10px 9px}#groups{overflow:auto;flex:1}aside button{display:flex;align-items:center;gap:10px;width:100%;text-align:left}i{display:inline-grid;place-items:center;width:34px;height:34px;background:#dce9e2;color:#276454;border-radius:11px;font:bold 16px -apple-system;flex:none}.Codex{background:#233c42;color:white}.Antigravity{background:#7053a4;color:white}.CodeBuddy{background:#127ab0;color:white}.Kimi{background:#415bdf;color:white}.active{background:white;box-shadow:0 2px 6px #19443009;font-weight:600}header{padding:19px 30px;border-bottom:1px solid #e6ebe7}strong{font-size:17px}header small{display:block;margin-top:5px}#log{flex:1;overflow:auto;padding:18px 5%}article{display:flex;gap:12px;margin:14px 0 23px}.mine{flex-direction:row-reverse}.mine section{background:#dff1e8;border-radius:15px 3px 15px 15px}section{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.75;background:white;padding:12px 16px;border:1px solid #e6ebe7;border-radius:3px 15px 15px;max-width:86%}section small{display:block;margin-bottom:6px}.error{color:#ab522e}footer{margin:0 5% 18px}form{border:1px solid #cedbd3;box-shadow:0 5px 20px #1c493609;border-radius:18px;background:white;padding:12px}textarea{resize:none;width:100%;height:64px;outline:none;padding:6px;font-size:15px}nav{display:flex;align-items:center;gap:5px;font-size:13px}nav button:last-child{margin-left:auto}footer small{display:block;text-align:center;margin-top:10px}center{margin:8vh auto 0}center i{width:62px;height:62px;font-size:34px;border-radius:21px}center button{display:block;border:1px solid #dde6de;margin:10px;padding:12px 18px}p{color:#647a75;line-height:1.7}dialog{border:none;border-radius:20px;padding:26px;width:340px}dialog::backdrop{background:#102b2844}input{border:1px solid #ddd;padding:12px;border-radius:8px;width:100%}aside span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+<style>i.face:before{content:"";display:block;width:100%;height:100%;border-radius:inherit;background-image:url(data:image/png;base64,{{avatars.png}});background-size:510% 204%;background-position:var(--x) var(--y)}#headingFace{float:left;width:44px;height:44px;margin:0 12px 0 0}#look{display:flex;gap:4px;flex-wrap:wrap}#look button{padding:2px}#look button.chosen{outline:2px solid #176957}#members i{vertical-align:middle;margin-right:5px;width:25px;height:25px}</style><aside><h2><svg viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#396dfa"/><path d="M5 22Q19 20 21 6Q23 20 35 22Q23 24 21 36Q19 24 5 22" fill="white"/><path d="M6 10L10 9L11 5L12 9L16 10L12 11L11 15L10 11Z" fill="#9efbff"/></svg>AI 圆桌 4</h2><button id=network>本机 · SSH 连接　⌄</button><button id=crew>✦　团队协作</button><button class=primary id=create>＋　新建群聊</button><small>群聊</small><div id=groups></div><button id=add>＋　添加 AI 好友</button><button id=scanLocal title="扫描本机已安装的 AI CLI">↻　扫描本机 AI</button><div id=friends></div><hr style="width:100%;border:0;border-top:1px solid #d8e3db"><button id=project title="选择文件夹，启动本机 Antigravity 终端">↗　打开本地项目</button><button id=trash hidden>已删除群聊</button></aside>
+<main><header><button id=memory style="float:right;margin-left:6px">记忆</button><button id=settings>设置</button><strong id=nameplate></strong><small id=desc></small></header><div id=taskline><button id=taskName></button><small id=taskState></small><button id=taskBrief>查看摘要</button><button id=newTask>＋ 新任务</button></div><div id=dispatchBar><select id=dispatchMode><option value=talk>讨论</option><option value=work>工作</option></select><label style="display:flex;align-items:center;gap:4px;margin:0;white-space:nowrap"><input style="width:auto" id=autoWork type=checkbox>自动派遣</label><span id=activity></span><button id=getPolicy>派遣安排</button><button id=bindProject>绑定项目</button></div><div id=livePanel hidden>
+<div class=runLine><strong id=runOwner></strong><span id=runPhase></span><span id=runTime></span></div>
+<div id=runAction></div><div id=runNext></div>
+<div class=runLine><span id=runCounts></span><span id=runLast></span></div>
+</div><div id=log></div><footer><div id=permissionBox hidden style="background:#eff6ff;border:1px solid #a6c8ff;border-radius:12px;padding:9px 14px;margin-bottom:6px;color:#154698;font-size:13px"><b>Antigravity 请求授权</b> · <small id=permissionPath style="overflow-wrap:anywhere"></small><pre id=permissionText style="max-height:18vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;margin:7px 0"></pre><nav><button id=denyOnce>拒绝</button><button id=repeatCmd title="仅限此次调用，命令和工作目录必须相同">本轮记住相同命令</button><button id=grantOnce class=primary>允许一次</button></nav></div><form><textarea id=q placeholder="输入问题，或 @成员 交办任务。回车发送，Shift + 回车换行" maxlength=5000></textarea><nav><select id=target><option value="">@ 全体</option><option>Codex</option><option>Kimi</option><option>CodeBuddy</option><option>Antigravity</option></select><select id=rounds><option value=1>独立回答</option><option value=2 selected>讨论 2 轮</option><option value=3>讨论 3 轮</option></select><label id=delegateToggle title="允许成员在最后一轮把任务交给其他群成员，最多追加 3 次调用"><input type=checkbox checked id=handoff>转交</label><button type=button id=paint>生图</button><button type=button id=sum>整理总结</button><button type=button class=primary id=go>发送 ↑</button></nav></form><small>讨论仅交流观点 · 工作按群设置执行 · 模型调用会消耗额度</small></footer></main>
+<style>
+#friends{overflow:auto;flex:2.1}#groups{min-height:68px}aside small{margin-top:12px}aside button{padding:6px 9px}aside h2{margin-bottom:14px}aside{padding:18px 12px}#settings{float:right;background:#edf2ee}#desc{line-height:1.6;max-width:85%}dialog{width:455px;color:#213b39;max-height:90vh;overflow:auto}dialog label{display:block;margin:10px 0 5px;font-size:13px}dialog select,dialog textarea{border:1px solid #d5ded9;width:100%;border-radius:8px}dialog textarea{height:86px}dialog nav{margin-top:14px}#members{display:grid;grid-template-columns:1fr 1fr;gap:4px;max-height:225px;overflow:auto}#members label{background:#f0f5f1;padding:9px;margin:0;border-radius:7px;overflow-wrap:anywhere}input[type=checkbox]{width:auto;accent-color:#176957}#warning,#status{color:#98512a;line-height:1.6}#friends span small{display:block;margin:2px 0 0}#friends span{text-overflow:ellipsis}#friends button{padding-block:5px}#friends i{background:#dbe5f1;color:#334978}#friends .Codex,#friends .CodeBuddy,#friends .Kimi,#friends .Antigravity{background:#25584e;color:white}#add{font-weight:600;color:#176957}#members small{display:block;margin-left:23px}header{padding:14px 24px}#target{max-width:135px}[hidden]{display:none!important}
+</style>
+<style>section img{display:block;width:330px;max-width:100%;cursor:pointer;border-radius:12px;margin-top:9px}#brief{height:220px}footer nav{flex-wrap:wrap}section button{color:#176957;font-weight:600}</style>
+<style>
+#network{background:#fff9;border:1px solid #c1dcff;color:#244f9c;justify-content:space-between;margin-bottom:9px;font-size:13px}
+#network.linked{background:#1e4fba;color:white}
+#devices div{padding:9px 0;border-bottom:1px solid #dce9ff;display:flex;align-items:center;justify-content:space-between}
+#devices button{background:#e0edff;color:#244f9c;font-size:12px}
+#notice{font-size:13px;color:#305486}#link h3{margin-bottom:8px}
+</style>
+<style>
+#crew{margin:0 0 8px;background:#e0eaff;color:#2548ac;font-weight:600;justify-content:center}
+#workbench{width:min(760px,94vw);padding:20px 24px;max-height:92vh}
+#workbench h3{margin:0}#place{float:right;font-size:13px;color:#3456b7}
+#workbench summary{cursor:pointer;font-weight:600;padding:10px 0;color:#2856a6}
+#workbench .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#workbench pre{font:13px/1.65 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;padding:12px;border:1px solid #dae4fa;background:white;border-radius:12px;max-height:42vh;overflow:auto}
+#workbench input,#workbench textarea,#workbench select{font-size:13px;padding:8px}
+#workbench textarea{height:73px}#workbench input[type=checkbox]{width:auto}#workbench small{display:block;line-height:1.6}
+#workbench .route{display:flex;align-items:center;gap:9px;margin:5px 0}#workbench .route span{width:104px;flex:none;font-size:13px}#workbench .route select{min-width:0}
+#workbench nav{flex-wrap:wrap}#feedback{color:#244790;white-space:pre-wrap;margin:10px 0;line-height:1.6}
+</style>
+<dialog id=workbench><b id=place></b><h3>团队协作</h3>
+<small id=leadInfo></small><div style="margin:9px 0;background:#e7f2ff;padding:9px;border-radius:10px"><button id=refreshQuota style="float:right;color:#2358b9">重读</button><b style="font-size:13px">Kimi Usage · 本机 VS Code</b><small id=pluginUsage></small><small><span id=quotaHint></span></small></div>
+<details id=policy><summary>派遣规则与额度</summary>
+<div class=grid><label>总控<select id=lead><option>Antigravity</option><option>Codex</option></select></label><label>独立文件组最大并发<select id=parallel><option>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+<small>总控不可用时由另一位接管。每行依次为首选、后备及升级候选。</small>
+<div id=routes></div>
+<div class=grid><label><input type=checkbox id=override> 允许总控说明原因后调整同级次序</label><label><input type=checkbox id=escalate> 不可用或失败两次时切换</label></div>
+<small>同一文件串行，强制复核，禁止自动提交、推送或部署。保存仅影响当前机器。</small>
+<button id=savePolicy class=primary>保存规则</button></details>
+<label>当前机器上的 Git 仓库根目录</label><input id=repository placeholder="~/projects/example">
+<div class=grid><label>已有文件 · 相对路径，每行一个<textarea id=paths placeholder="src/main.py&#10;tests/test_main.py"></textarea></label><label>本次任务<textarea id=assignment placeholder="描述修改目标、约束和验收标准"></textarea></label></div>
+<label>隔离验证命令 · 可选</label><input id=checks placeholder="例如 python3 -m unittest discover">
+<small>只选非敏感代码。任务、所选文件和测试结果会交给参与模型。仅复制所选文件执行测试，不能联网。留空仅作静态审查。关闭窗口将丢弃未写回的提案。</small>
+<div id=feedback></div><pre hidden id=report></pre>
+<nav><button id=leaveTeam>关闭</button><button id=haltTeam hidden class=error>停止</button><button id=executeTeam class=primary>派遣并预览</button><button id=applyTeam hidden class=primary>确认写回</button></nav>
+</dialog>
+<style>
+#livePanel{margin:6px 4% 0;padding:9px 14px;border:1px solid #aacbff;border-left:4px solid #3576eb;border-radius:12px;background:linear-gradient(110deg,#fff,#eef6ff);font-size:12px;color:#41618c;box-shadow:0 3px 12px #2654ad0c;font-variant-numeric:tabular-nums}
+.runLine{display:flex;align-items:center;gap:5px 10px;flex-wrap:wrap}
+#runOwner{color:#174aaf;font-size:13px}
+#runTime,#runLast{margin-left:auto}
+#runPhase{background:#dbf5ec;color:#106750;padding:2px 8px;border-radius:14px;font-weight:600}
+#runPhase.waiting{background:#ffedcf;color:#894d0d}
+#runAction,#runNext{margin:5px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#runAction{color:#193d7d;font-size:13px;font-weight:550}
+#runCounts{color:#2b5bad}
+#dispatchBar{display:flex;gap:7px;align-items:center;padding:5px 4%;background:#f1f7ffed;color:#235391;font-size:12px;border-top:1px solid #dae9ff}
+#dispatchBar button,#dispatchBar select{font-size:12px;padding:6px;background:white}
+#activity{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#dispatchBar #dispatchMode{font-weight:650;color:#174aba}
+#bind textarea{height:100px}
+article section.dispatch{background:#edf4ff;border:1px solid #b8d3ff}
+article section.dispatch b{color:#1557be}
+#inspectRun{width:min(88vw,800px)}
+#inspectText{white-space:pre-wrap;overflow-wrap:anywhere;max-height:53vh;overflow:auto;font:13px/1.65 monospace;background:white;padding:15px;border-radius:12px}
+</style>
+<style>
+#bindProject{max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#154eb4}
+#directoryList{display:flex;gap:5px;flex-wrap:wrap;max-height:130px;overflow:auto}
+#directoryList button{max-width:100%;overflow-wrap:anywhere;padding:6px;font-size:12px}
+#bind nav{flex-wrap:wrap}#bind{max-height:85vh;overflow:auto}#workspaceMsg{color:#95542a}
+</style>
+<dialog id=approveRun><h3 id=approveTitle>确认本次执行</h3><pre id=approveText style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto"></pre><nav><button id=denyRun>取消</button><button id=allowRun class=primary>允许本次执行</button></nav></dialog><dialog id=bind><h3>工作设置</h3><small id=bindEnv></small>
+<label>本群所有任务共用的目录</label><div style="display:flex;gap:6px"><input style="flex:1;min-width:0" id=bindRoot placeholder="~/projects/example"><button id=browseDir>浏览</button></div>
+<div id=directoryList></div><small id=workspaceMsg role=status></small>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px"><label>执行权限<select id=access><option value=debug>远程完整权限</option><option value=auto>自动授权</option><option value=ask>逐次确认</option><option value=read>只读</option></select></label><label>修改审查<select id=review><option value=direct>直接修改</option><option value=review>确认后写回</option></select></label></div>
+<small id=accessHint></small><p id=workHint></p>
+<div id=fileOptions><label>允许处理的文件 · 每行一个相对路径，请勿选择敏感文件</label><textarea id=bindFiles placeholder="src/main.py"></textarea>
+<div id=testOptions><label>隔离测试命令（可选）</label><input id=bindTest placeholder="python3 -m unittest"></div></div>
+<nav><button id=unbind>解除绑定</button><button id=noBind>取消</button><button id=saveDir>仅保存目录</button><button class=primary id=doBind>保存并开始工作</button></nav></dialog>
+<dialog id=inspectRun><h3>项目任务 · 差异与验收</h3><small id=reviewRoot></small><pre id=inspectText></pre><nav><button id=closeInspect>关闭</button><button id=acceptPatch class=primary>确认写回</button></nav></dialog>
+<style>
+#link{width:min(565px,88vw);max-height:88vh;overflow:auto}#link input,#link select{width:100%;min-width:0;padding:8px;box-sizing:border-box}#link label{display:block;margin:5px 0;font-size:12px;color:#375991}#link nav{flex-wrap:wrap}#network{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style><dialog id=link><h3>SSH 远程工作台</h3><small id=connectedTo></small>
+<label>最近连接</label><select id=profiles></select>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 135px;gap:4px 12px">
+<label>服务器地址<input id=sshServer placeholder="IP 地址或主机名" spellcheck=false></label>
+<label>端口<input id=sshPort type=number min=1 max=65535 value=22></label>
+<label>用户名<input id=sshLogin autocomplete=off spellcheck=false></label>
+<label>登录方式<select id=sshAuth><option value=key>密钥免密</option><option value=password>用户名密码</option></select></label></div>
+<small>密钥模式使用本机 SSH 配置或代理。密码模式连接时弹出安全输入框，不保存密码。首次连接请核对主机指纹。</small>
+<p id=notice></p><div id=devices></div>
+<p>连接后自动扫描 CLI。点击「进入工作台」切换会话，聊天记录按服务器和用户分开保存。远端需要 Python 3。</p>
+<nav><button id=exitLink>关闭</button><button id=returnLocal>切回本机</button><button id=detect>连接并扫描</button><button id=connect class=primary>进入工作台</button></nav></dialog>
+<dialog id=remoteFolder><h3>打开远程项目</h3><small id=terminalInfo></small>
+<label>远端 AI</label><select id=program></select>
+<label>服务器上的目录</label><input id=folder value="~" placeholder="例如 ~/projects">
+<p>默认进入远端主目录。不会传送聊天记录。</p>
+<nav><button id=folderClose>取消</button><button class=primary id=launch>打开 SSH 终端</button></nav></dialog>
+<style>
+#taskline{display:flex;align-items:center;gap:6px;padding:5px 4%;background:#f4f8fff5;border-bottom:1px solid #dce7fa;color:#25559f;font-size:12px}
+#taskline button{padding:5px 8px;color:#2757ac;background:#e4efff;white-space:nowrap}
+#taskName{overflow:hidden;text-overflow:ellipsis;max-width:45%;font-weight:600}
+#taskline #newTask{margin-left:auto}#taskState{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#archive{max-height:220px;overflow:auto}#archive nav{margin:4px 0;border-bottom:1px solid #dce7fa}
+#archive button:first-child{overflow-wrap:anywhere;text-align:left;flex:1}#archive button:last-child{flex:none;color:#2958b6}
+#archive:empty:before{content:'暂无其他任务';color:#6c789a}#digestText{height:260px}
+</style>
+<dialog id=tasks><h3>群内任务</h3><label>当前任务</label><input id=threadTitle maxlength=90>
+<label><input id=automatic type=checkbox> 自动识别换题和长对话</label>
+<small>明确换题时独立开聊。长对话自动摘录后续聊。输入「新任务：」可明确分段。原消息保留在各自任务中。</small>
+<nav><button id=carry>带摘要续聊</button><button id=resumeSplit>恢复长对话分段</button></nav>
+<h4>其他任务 · 点击切换</h4><div id=archive></div>
+<nav><button id=taskClose>关闭</button><button class=primary id=taskSave>保存设置</button></nav></dialog>
+<dialog id=mergeAsk><h3>合并任务？</h3><p id=mergeInfo></p><nav><button id=mergeNo>取消</button><button id=mergeYes class=primary>确认合并</button></nav></dialog>
+<dialog id=digestBox><h3>续聊摘要</h3><p>由本机摘录，可能不完整。可编辑后用于后续提问，清空可移除。</p><textarea id=digestText maxlength=8000></textarea><nav><button id=digestCancel>取消</button><button id=digestSave class=primary>保存</button></nav></dialog>
+<dialog id=art><h3>用本机 Codex 生成图片</h3><textarea id=brief maxlength=5000 placeholder="描述画面、风格和比例"></textarea><select id=copies><option value=1>生成 1 张</option><option value=2>生成 2 张</option><option value=3>生成 3 张</option></select><p>仅发送上方描述。每张单独生成，使用 Codex 图像额度。图片保存在本机。</p><nav><button id=prior>补入最近提问</button><button id=noart>取消</button><button id=render class=primary>开始生成</button></nav></dialog><dialog id=notepad><h3>本会话记忆</h3><p>写下长期目标、已定方案或约束。保存后会随本会话每次文字提问发送给参与回答的成员。不会带入其他会话。</p><textarea id=notes maxlength=3000 style="height:190px" placeholder="清空并保存即可删除记忆"></textarea><nav><button id=forget>取消</button><button id=remember class=primary>保存记忆</button></nav></dialog><dialog id=person><h3 id=pt></h3>
+<label>头像 · 可点击更换</label><div id=look></div><label>昵称</label><input id=nick maxlength=24>
+<label>接入渠道</label><select id=channel></select>
+<label>模型</label><select id=model></select>
+<div style="display:flex;gap:12px"><label style="flex:1">思考强度<select id=effort></select></label><label style="flex:1">上下文预算<select id=budget></select></label></div><small id=explain></small><label>角色</label><input id=role maxlength=32 placeholder="例：财务顾问">
+<label>角色设定</label><textarea id=instructions maxlength=1400 placeholder="说明职责、关注点和回答方式"></textarea>
+<small>修改渠道或模型后，后续对话会把最近记录发送给新的服务。测试仅发送 OK 请求。</small>
+<div id=status></div><nav><button id=remove class=error>删除</button><button id=test>测试连接</button><button id=back>取消</button><button id=commit class=primary>保存</button></nav></dialog>
+<dialog id=bin><h3>已删除群聊</h3><p>聊天记录保存在本机。恢复群聊不会自动发送消息。</p><div id=stored></div><nav><button id=done>关闭</button></nav></dialog>
+<dialog id=checkDrop><h3>删除群聊？</h3><p id=details></p><nav><button id=keep>取消</button><button id=deleteNow style="background:#a53a29;color:white">确认删除</button></nav></dialog>
+<dialog id=modal><h3 id=gt>新建群聊</h3><input id=titlebox maxlength=28 placeholder="群聊名称">
+<label>选择成员</label><div id=members></div><label>主持人 · 负责整理总结</label><select id=chair></select>
+<label>本群最多同时回答的人数</label><select id=limit><option>1</option><option>2</option><option>3</option><option>4</option></select>
+<button id=groupWork>工作设置</button><small id=groupNote>保存群设置后可配置工作区和执行权限。</small><p id=warning></p><small>新成员参与回答时会收到本群最近的聊天记录。每轮每人调用一次，按需点击整理总结。</small>
+<nav><button class=error id=dropGroup hidden>删除群聊</button><button id=cancel>取消</button><button id=confirmBtn class=primary>保存</button></nav></dialog>
+<style>:root{--ink:#1a315e;--blue:#2657c9;--line:#d2e2ff;--sky:url(data:image/jpeg;base64,{{sky.jpg}});accent-color:#396cf2;color-scheme:light}
+body,dialog{color:var(--ink);background:#eff6ff}body{font:14px -apple-system,"PingFang SC",sans-serif}button,select,input,textarea{outline-color:#447bff;transition:background-color .15s,box-shadow .15s}button:hover,select:hover,#settings:hover,#memory:hover{background:#dbeaff;color:#1b4db9}
+aside{width:235px;padding:17px 13px 12px;background:linear-gradient(165deg,#d2eaff,#f4f9ff 35%,#e9efff 83%,#dbe9ff);border-right:1px solid #bfd6fa}
+aside h2{display:flex;gap:10px;align-items:center;font-size:20px;letter-spacing:.5px;margin:0 7px 17px;color:#143b83}
+aside h2:after{content:"✧";margin-left:auto;color:#638cf6}
+aside h2 svg{width:35px;filter:drop-shadow(0 3px 5px #4767ff33)}
+.primary,.mine section{background:linear-gradient(115deg,#196ee5,#5358e8);color:white;border-color:transparent;box-shadow:0 4px 12px #224fcd26}
+.primary:hover{background:linear-gradient(110deg,#1354c7,#4645cd);color:white}
+#create{justify-content:center;font-weight:600;border-radius:13px;padding:10px}
+aside>small{font-weight:600;letter-spacing:2px;color:#506b9f;margin:16px 9px 6px}
+aside button{border-radius:12px;font-size:14px;font-weight:500}
+#groups button{padding:5px 8px}#groups i{background:linear-gradient(135deg,#89ceff,#6972ef);color:white;width:30px;height:30px;font-size:17px;border-radius:10px}
+#groups button:nth-child(3n+2) i{background:linear-gradient(120deg,#9994ff,#7954db)}
+#groups button:nth-child(3n) i{background:linear-gradient(130deg,#5edbed,#2485db)}
+#groups{flex:1.12}#friends{flex:2.4}#friends button,#groups button{margin-bottom:2px}#friends i,article i,#headingFace{border-radius:50%;box-shadow:0 0 0 2px white,0 3px 8px #2354ae28}
+aside button.active{background:white;box-shadow:inset 3px 0 #447fff,0 3px 9px #4871ab15;color:#204fc7;font-weight:650}
+aside hr{border-color:#c5d8f5!important}#add,#project,#trash,section button{color:var(--blue)}#add{margin:6px 0}#scanLocal,#project,#trash{font-size:13px}#scanLocal{color:var(--blue);overflow-wrap:anywhere}
+main{isolation:isolate;position:relative;background:#e8f3ff}
+main:before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sky) center top/cover no-repeat;opacity:.22}
+main:has(center):before{opacity:1;background-size:100% auto;background-position:center 50px;mask-image:linear-gradient(black 72%,transparent 94%)}
+header{background:#fafcffed;backdrop-filter:blur(15px);border-color:#d4e5ff;padding:14px 4%;min-height:73px}
+#settings,#memory{background:#e8f1ff;color:#315aa8;font-size:13px;padding:8px 11px}#desc{max-width:calc(100% - 148px);font-size:12px}
+small,p{color:#526b94}#log{padding:15px 4%}
+section{border:1px solid #ffffffed;border-radius:4px 19px 19px 19px;background:#fffffff5;box-shadow:0 5px 16px #1e60ae0e;line-height:1.8;padding:13px 17px;font-size:14px}
+section small{color:#355da7;font-weight:550}section button{background:#edf4ff;padding:3px 9px;font-size:11px;margin-top:7px}.mine section button{background:#ffffff26;color:white}
+footer{margin:0 4% 12px}
+form{background:#fffffffa;border-color:#c8dcff;box-shadow:0 8px 28px #3869aa19,0 0 0 4px #ffffff62;border-radius:20px}
+form:focus-within{border-color:#71a1ff;box-shadow:0 0 0 4px #8ebaff36}
+::placeholder{color:#7587a8}footer small{font-size:11px;color:#425d8d}#paint,#sum,footer select{background:#ecf4ff;color:#2754ac;font-weight:500}#paint:hover,#sum:hover{background:#dceaff}#paint:before{content:"✦ ";color:#7457da}#go{border-radius:13px;font-weight:600}input[type=checkbox]{accent-color:#386af0}
+center{margin:clamp(10px,9vh,110px) 0 0 3%;text-align:left;width:44%}
+center h1{font-size:clamp(22px,2.65vw,36px);letter-spacing:-.6px;line-height:1.25;color:#153d85;margin:12px 0;overflow-wrap:anywhere}
+center p{color:#39598b;font-size:14px;margin:0 0 19px}
+center i:not(.face){background:none;color:#377dfb;font-size:34px;width:auto;height:40px}
+center .face{border:3px solid white;box-shadow:0 6px 16px #306be028}
+center button{margin:9px 0;padding:11px 15px;background:#ffffffd9;color:#244e99;border-radius:14px;border-color:#fff;box-shadow:0 4px 12px #396bb711;font-size:13px}
+dialog{background:linear-gradient(155deg,#e2f1ff,#fff 43%,#f2f5ff);border:2px solid white;border-radius:24px;box-shadow:0 22px 85px #16378533}
+dialog::backdrop{background:#112c634d;backdrop-filter:blur(6px)}
+dialog h3{color:#1c4599;margin:0 0 15px;font-size:19px}dialog h3:before{content:"✦ ";color:#528bff}
+dialog select,dialog input,dialog textarea,#members label{background:white;border:1px solid #ccdef8;border-radius:10px}
+#members label:has(:checked){background:#e0edff;border-color:#83aeff}#look button.chosen{outline-color:#3777fb}dialog textarea:focus{border-color:#5687ff}
+@media(max-width:960px){aside{width:203px;padding:13px 9px}footer nav{gap:3px;font-size:12px}footer nav>*{padding:6px}#go{padding:8px 10px}#target{max-width:95px}center{margin-left:0;width:47%}center button{padding:9px;font-size:12px}}
+@media(max-height:650px){center{margin-top:0}center h1{margin:5px 0}center p{margin-bottom:10px}center i.face{height:42px;width:42px}#q{height:45px}main:has(center):before{background-size:auto 80%;background-position:right top}}
+main:before{background-size:100% auto;background-position:center 55px;background-repeat:no-repeat}#look{gap:2px}#look i{width:32px;height:32px}@media(max-height:650px){main:has(center):before{background-size:100% auto;background-position:center 48px}}
+</style><dialog id=sshChallenge><h3 id=challengeTitle></h3><pre style="white-space:pre-wrap;overflow-wrap:anywhere" id=challengeText></pre><input type=password id=secretField autocomplete=off><nav><button id=challengeCancel>取消</button><button id=challengeAccept class=primary>登录</button></nav></dialog>
+<style>body,button,input,select,textarea{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei UI",sans-serif}body{font-size:14px}button{cursor:pointer}#sshChallenge{max-width:min(90vw,540px)}</style><script>{{app.js}}</script>
