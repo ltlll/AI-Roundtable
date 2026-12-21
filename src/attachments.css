@@ -1,0 +1,13 @@
+#composer.photoHover{outline:3px dashed #4979ec;background:#eff6ff}
+.photoRow,#photoBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}
+#photoTray[hidden],#photoBar[hidden]{display:none}
+#photoBar{color:#3963ae;font-size:12px}
+#photoBar .photoNotice{color:#b34829;white-space:pre-wrap}
+.photoRow>div{position:relative}
+.photoRow img{width:72px;height:58px;object-fit:cover;cursor:zoom-in;background:#e3edff;border-radius:9px;border:1px solid #bdd5fe;margin:0}
+.photoRow>div>button{position:absolute;right:-4px;top:-4px;border-radius:50%;padding:0;width:21px;height:21px;background:#224885;color:white}
+#photoDialog{width:fit-content;max-width:94vw;padding:12px}
+#photoLarge{display:block;max-width:88vw;max-height:76vh;object-fit:contain}
+#photoClose{float:right;margin-bottom:8px}
+
+.photoStatus{font-size:12px;opacity:.9}.photoRow>button{background:white;color:#2056ac;border-radius:8px;padding:4px 9px}

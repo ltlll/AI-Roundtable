@@ -7,6 +7,7 @@ render:
 
 test: render
 	python3 tests/bridge.py
+	python3 tests/vision.py
 	python3 tests/verify.py
 	python3 tests/debug_access.py
 	python3 tests/idle.py

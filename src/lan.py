@@ -38,6 +38,7 @@ if not cmd:sys.exit(44)
 root=d.get("root","")
 if root and (not os.path.isabs(root) or not os.path.isdir(root) or os.path.normcase(os.path.realpath(root))!=os.path.normcase(root) or os.path.dirname(root)==root or not os.access(root,os.X_OK)):sys.exit(47)
 args=d["args"]
+vision=d["action"]=="vision"
 debug=bool(root and d.get("lab") is True and d.get("access")=="debug" and d["action"]=="ask")
 if debug:
  if name=="Codex":
@@ -148,6 +149,9 @@ if root and d.get('progress') and not structured:stream_cli()
 def interactive():
  import base64,uuid
  def finish(text,code):
+  if vision:
+   print(text.replace("Antigravity",name) if code else text,flush=True)
+   raise SystemExit(code)
   print("FINAL:"+base64.b64encode(text.encode()).decode(),flush=True)
   raise SystemExit(code)
  remembered=set()
@@ -155,6 +159,7 @@ def interactive():
  seq=0
  def event(**obj):
   nonlocal seq
+  if vision:return
   seq+=1
   print("RT:"+json.dumps(dict(obj,seq=seq)),flush=True)
  p=launch([cmd]+(['--dangerously-skip-permissions'] if debug else [])+['acp'],cwd=root,stdin=sp.PIPE,stdout=sp.PIPE,stderr=sp.DEVNULL,start_new_session=True)
@@ -172,6 +177,7 @@ def interactive():
  def send(**kw):
   p.stdin.write((json.dumps(dict(jsonrpc='2.0',**kw))+'\n').encode());p.stdin.flush()
  def permission(params):
+  if vision:return dict(outcome='cancelled')
   if debug:
    for option in params.get('options',[]):
     if option.get('kind')=='allow_once':
@@ -231,22 +237,28 @@ def interactive():
      action(event,u.get('toolCallId',seq),u.get('status') or 'in_progress',title or u.get('title') or u.get('name'))
   finish('Antigravity 连接结束，未收到完成信号。请检查远端状态。',46)
  try:
-  call(1,'initialize',protocolVersion=1,clientCapabilities={})
+  init=call(1,'initialize',protocolVersion=1,clientCapabilities={})
+  if vision and not init.get('agentCapabilities',{}).get('promptCapabilities',{}).get('image'):
+   finish(name+' 当前 CLI 未声明支持图片，请切换识图成员。',46)
   s=call(2,'session/new',cwd=root,mcpServers=[])
   sid=s['sessionId']
   modes=[m['id'] for m in s.get('modes',{}).get('availableModes',[])]
-  mode='auto' if not debug and 'auto' in modes and d.get('access')!='ask' else 'default'
+  mode='auto' if not vision and not debug and 'auto' in modes and d.get('access')!='ask' else 'default'
   if mode=='auto':call(3,'session/set_mode',sessionId=sid,modeId=mode)
   event(note='远程完整权限' if debug else '逐次确认' if d.get('access')=='ask' else '原生 Auto' if mode=='auto' else '基础查询自动允许 · 其他授权在圆桌确认')
   for opt in s.get('configOptions',[]):
    if opt.get('id') in ('effort','thought_level','thinking_level') and d['level'] in [v.get('value') for v in opt.get('options',[])]:
     call(4,'session/set_config_option',sessionId=sid,configId=opt['id'],value=d['level'])
     break
-  answer=call(5,'session/prompt',sessionId=sid,prompt=[dict(type='text',text=args[args.index('-p')+1])])
+  blocks=[dict(type='text',text=args[args.index('-p')+1])]
+  if vision:blocks.extend(dict(type='image',mimeType='image/png',data=photo) for photo in d['photos'])
+  answer=call(5,'session/prompt',sessionId=sid,prompt=blocks)
   if denied:answer='已拒绝 '+str(len(denied))+' 次工具请求。此前已完成的操作不会回滚。\n'+answer
   finish(answer or 'Antigravity 未返回正文，请检查远端状态。',0 if answer else 46)
  except Exception as e:finish('Antigravity 交互异常 · '+type(e).__name__+'，请检查远端状态。',46)
  finally:stop()
+if vision and name in ('Antigravity','Kimi'):
+ with tempfile.TemporaryDirectory(prefix='round-vision-') as root:interactive()
 if structured and d.get('interactive'):interactive()
 
 if structured:args=["--output-format","stream-json"]+args
@@ -254,6 +266,17 @@ if name=="Kimi" and d["level"] in ("low","high","max"):os.environ["KIMI_MODEL_TH
 with tempfile.TemporaryDirectory(prefix="round-") as tmp:
  result=os.path.join(tmp,"answer")
  if name=="Codex":args[args.index("-o")+1]=result
+ if vision:
+  import base64
+  def cancel_vision(*_):raise SystemExit(45)
+  if not WIN:signal.signal(signal.SIGHUP,cancel_vision)
+  signal.signal(signal.SIGTERM,cancel_vision)
+  for index,encoded in enumerate(d['photos']):
+   path=os.path.join(tmp,'image-%d.png'%index)
+   with open(path,'xb') as f:f.write(base64.b64decode(encoded,validate=True))
+   i=args.index('-o')
+   args[i:i]=['--image',path]
+
  start=time.monotonic()
  def fail(reason,status):
   print(f"{name} · {reason}（{status}，耗时 {int(time.monotonic()-start)} 秒）。请先核对远端状态，已执行的操作不会回滚。" if root else f"{name} · {reason}（{status}）")
