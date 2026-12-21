@@ -312,6 +312,7 @@ function enter(i){
  for(let id of ['groups','friends'])$(id).replaceChildren()
  rooms.forEach((a,j)=>{if(a.deleted)return;let b=el('button','',j===idx?'active':''),span=el('span',a.name);if(a.role)span.append(el('small',a.role));b.append(a.channel?face(a):el('i','✦'),span);b.onclick=()=>enter(j);if(a.channel)$('friends').append(b);else $('groups').prepend(b)})
  save();draw()}
+/* markdown */
 function draw(){
  if(!busy&&localScan?.result)queueMicrotask(applyLocalScan)
  refreshMode();syncStatus()
@@ -324,7 +325,7 @@ function draw(){
  if(!room().list.length){let c=el('center');c.append(room().channel?face(room()):el('i','✦'),el('h1',room().channel?'和 '+room().name+' 聊聊':'今天想讨论什么？'),el('p',room().channel?'私聊内容不会自动转发到群聊。':'先独立思考，再交换意见。你可以随时停止讨论。'))
  for(let t of ['帮我比较两种方案的利弊','把我的想法拆成可执行的步骤']){let b=el('button',t+'　↗');b.onclick=()=>{$('q').value=t+'，';$('q').focus()};c.append(b)}log.append(c)}
  for(let m of room().list){let own=m.who==='我',a=el('article','',own?'mine':''),s=el('section','',m.err?'error':'');if(!own){a.append(face(rooms[m.uid]||rooms.find(a=>a.channel&&a.name===m.who)||m));s.append(el('small',m.who+'　·　'+m.label+(m.choice?' · '+m.choice:'')))}
- if(m.dispatch){s.className='dispatch';if(m.pending&&m===live?.worker)s.id='activeWorker';if(m.progress)s.append(progressView(m));let at=m.text.match(/^@[^　]+　/);if(at){s.append(el('b',at[0]),document.createTextNode(m.text.slice(at[0].length)))}else s.append(document.createTextNode(m.text))}else s.append(document.createTextNode(m.text));if(m.resumeAgy&&remoteMode&&!busy&&room().bound?.root===m.resumeRoot){let b=el('button','在远程终端继续授权');b.onclick=()=>host('terminal',{who:'Antigravity',folder:m.resumeRoot,session:m.resumeAgy});s.append(el('br'),b)}if(m.report&&!busy){let see=el('button',m.applied?'已写回 · 查看差异':m.patch?'审阅差异并确认':'查看验收记录');see.onclick=()=>inspect(m);s.append(el('br'),see)}else if(m.image)showImage(m,s);else if(!m.dispatch&&!busy&&!m.pending&&!m.err){let b=el('button','用这条生图');b.onclick=()=>visual({text:m.text.split(/(?:^|\n)生图[：:]/).pop()});s.append(el('br'),b);if(own&&room().members&&m!==room().list[0]){let split=el('button','从这里拆分');split.onclick=()=>splitHere(m);s.append(split)}}if(m.err&&!busy&&m.prompt&&rooms[m.uid]&&!rooms[m.uid].deleted&&(room().channel?idx===m.uid:room().members.includes(m.uid))){let b=el('button','重试');b.onclick=()=>run(m);s.append(b)}a.append(s);log.append(a)}
+ if(m.dispatch){s.className='dispatch';if(m.pending&&m===live?.worker)s.id='activeWorker';if(m.progress)s.append(progressView(m));let at=m.text.match(/^@[^　]+　/);if(at){s.append(el('b',at[0]),messageBody(m,m.text.slice(at[0].length)))}else s.append(messageBody(m,m.text))}else s.append(messageBody(m,m.text));if(m.resumeAgy&&remoteMode&&!busy&&room().bound?.root===m.resumeRoot){let b=el('button','在远程终端继续授权');b.onclick=()=>host('terminal',{who:'Antigravity',folder:m.resumeRoot,session:m.resumeAgy});s.append(el('br'),b)}if(m.report&&!busy){let see=el('button',m.applied?'已写回 · 查看差异':m.patch?'审阅差异并确认':'查看验收记录');see.onclick=()=>inspect(m);s.append(el('br'),see)}else if(m.image)showImage(m,s);else if(!m.dispatch&&!busy&&!m.pending&&!m.err){let b=el('button','用这条生图');b.onclick=()=>visual({text:m.text.split(/(?:^|\n)生图[：:]/).pop()});s.append(el('br'),b);if(own&&room().members&&m!==room().list[0]){let split=el('button','从这里拆分');split.onclick=()=>splitHere(m);s.append(split)}}if(m.err&&!busy&&m.prompt&&rooms[m.uid]&&!rooms[m.uid].deleted&&(room().channel?idx===m.uid:room().members.includes(m.uid))){let b=el('button','重试');b.onclick=()=>run(m);s.append(b)}a.append(s);log.append(a)}
  log.scrollTop=log.scrollHeight}
 let editing=-1,group=-1,selected=[],testing=false
 const levels={auto:'智能调度',default:'跟随 CLI',low:'低',medium:'中',high:'高',xhigh:'超高',max:'最大'}
@@ -912,7 +913,7 @@ function updateWorker(events){
  let node=$('activeWorker')
  if(node&&node.parentNode){
  let log=$('log'),follow=log.scrollHeight-log.scrollTop-log.clientHeight<90
- node.replaceChildren(progressView(m),document.createTextNode(m.text))
+ node.replaceChildren(progressView(m),messageBody(m,m.text))
  if(follow)log.scrollTop=log.scrollHeight
  }}
 function onProgress(id,rows){

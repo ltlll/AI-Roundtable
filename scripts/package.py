@@ -9,6 +9,7 @@ target=root/'src-tauri/target'
 def backend(parent):
     dest=parent/'backend'
     dest.mkdir()
+    shutil.copy2(src/'vendor/markdown-it.LICENSE',dest)
     for path in ('bridge.py','team.py','lan.py','win_runtime.py','dispatch.json','TEAM.md'):
         shutil.copy2(src/path,dest)
 
