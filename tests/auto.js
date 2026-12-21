@@ -6,7 +6,7 @@ let saved
 const webkit={messageHandlers:{host:{postMessage(a){if(a.op==='load')receive('',JSON.stringify({rooms:['Codex','Kimi','旧群'].map(name=>({name,list:[],draft:''})),idx:2}));if(a.op==='save')saved=a.value;if(a.op==='ask'){calls.push(a);setImmediate(()=>receive(a.id,'reply'+a.who,false))}}}}}
 eval(fs.readFileSync(process.argv[2],'utf8').split('<script>')[1].split('</script>')[0]+`
 ;(async()=>{
-remoteMode=true;found={Antigravity:true};room().bound={root:'/demo'};room().dispatchMode='direct';room().chair=3
+activeSSH={server:'test.example',login:'demo',port:'22',auth:'key'};remoteMode=true;found={Antigravity:true};room().bound={root:'/demo'};room().dispatchMode='direct';room().chair=3
 let sent=[],api=webkit.messageHandlers.host,old=api.postMessage
 api.postMessage=a=>{if(a.op==='ask'||a.op==='permit')sent.push(a);else old(a)}
 for(let choice of ['yes','no']){

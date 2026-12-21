@@ -1,4 +1,4 @@
-"""AI Roundtable 4 native broker. All UI messages use the parent process pipes."""
+"""星枢 native broker. All UI messages use the parent process pipes."""
 import base64, hashlib, json, os, queue, re, secrets, shlex, shutil, signal
 import socket, sqlite3, subprocess as sp, sys, tempfile, threading, time, uuid, zlib
 from pathlib import Path
@@ -72,9 +72,6 @@ def ssh_args(a):
     if not WIN:
         key=hashlib.sha256((label(d)+d['auth']).encode()).hexdigest()[:24]
         args+=['-S',str(Path(mux.name)/key),'-o','ControlMaster=auto','-o','ControlPersist=10m']
-    if label(d)=='user@192.168.1.100:22' and not WIN:
-        args+=['-o','Hostname='+host]
-        host='ubuntu'
     return args+['-p',d['port'],'-l',d['login'],host]
 
 def authorize(listener,key,target):
@@ -143,12 +140,11 @@ def prepare(a):
         script=ROOT/'team.py'
         body=json.loads(a['q'])
         body['defaults']={k:read(ROOT/k) for k in ['dispatch.json','TEAM.md']}
-        if (not remote or label(destination(a))=='user@192.168.1.100:22') and body['op'] in ('run','get'):
+        if not remote and body['op'] in ('run','get'):
             _,body['sharedStatus'],body['ttl']=quota()
     else:
         script=ROOT/'lan.py'
         body=cli(a)
-        body['lab']=remote and label(destination(a))=='user@192.168.1.100:22'
     if remote:
         packed=base64.b64encode(zlib.compress(script.read_bytes())).decode()
         command="import zlib,base64;exec(zlib.decompress(base64.b64decode('"+packed+"')))"

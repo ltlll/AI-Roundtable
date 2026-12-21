@@ -5,7 +5,7 @@ if WIN:
  import win_runtime
 def launch(argv,**kwargs):
  if WIN:
-  argv=win_runtime.native_args(argv)
+  argv=win_runtime.resolve_cli(argv,kwargs)
   kwargs.pop('start_new_session',None)
   kwargs['creationflags']=sp.CREATE_NO_WINDOW
   if '-p' in argv:
@@ -13,6 +13,11 @@ def launch(argv,**kwargs):
    text=argv[i]
    if len(text.encode('utf-16-le'))>50000:argv[i]=text[:3000]+'\n[历史过长，中间部分省略]\n'+text[-9000:]
  return sp.Popen(argv,**kwargs)
+def launch_error(e):
+ if getattr(e,'winerror',None):return 'WinError '+str(e.winerror)+' '+str(e.strerror or '')
+ if e.errno:return errno.errorcode.get(e.errno,str(e.errno))
+ if isinstance(e,FileNotFoundError):return '找不到可执行文件 '+os.path.basename(str(e))
+ return str(e)[:120] or type(e).__name__
 def terminate(pid,sig):
  if WIN:win_runtime.stop(pid)
  else:os.killpg(pid,sig)
@@ -21,10 +26,12 @@ os.environ["PATH"]=os.pathsep.join([home+"/"+s for s in [".local/bin",".kimi-cod
 tools={"Codex":"codex","Antigravity":"agy","CodeBuddy":"codebuddy","Kimi":"kimi"}
 def detect(item):
  name,cmd=item
- path=shutil.which(cmd)
+ path=cmd if WIN else shutil.which(cmd)
  if not path:return name,""
  try:
-  p=sp.run(win_runtime.native_args([path,"--version"]) if WIN else [path,"--version"],stdin=sp.DEVNULL,capture_output=True,text=True,timeout=14)
+  opts={'creationflags':sp.CREATE_NO_WINDOW} if WIN else {}
+  argv=win_runtime.resolve_cli([path,"--version"],opts) if WIN else [path,"--version"]
+  p=sp.run(argv,**opts,encoding='utf-8',errors='replace',stdin=sp.DEVNULL,capture_output=True,text=True,timeout=14)
   if p.returncode==0:return name,(p.stdout.strip() or p.stderr.strip() or "已安装").splitlines()[-1][:65]
  except Exception:pass
  return name,""
@@ -33,13 +40,13 @@ if d["action"]=="scan":
  with concurrent.futures.ThreadPoolExecutor(4) as pool:print(json.dumps(dict(pool.map(detect,tools.items()))))
  sys.exit()
 name=d["who"]
-cmd=shutil.which(tools[name])
+cmd=tools[name] if WIN else shutil.which(tools[name])
 if not cmd:sys.exit(44)
 root=d.get("root","")
 if root and (not os.path.isabs(root) or not os.path.isdir(root) or os.path.normcase(os.path.realpath(root))!=os.path.normcase(root) or os.path.dirname(root)==root or not os.access(root,os.X_OK)):sys.exit(47)
 args=d["args"]
 vision=d["action"]=="vision"
-debug=bool(root and d.get("lab") is True and d.get("access")=="debug" and d["action"]=="ask")
+debug=bool(root and d.get("access")=="debug" and d["action"]=="ask")
 if debug:
  if name=="Codex":
   i=args.index("-s")
@@ -90,14 +97,14 @@ def stream_cli():
   else:
    args[:0]=['--output-format','stream-json']+(['--verbose','--include-partial-messages'] if name=='CodeBuddy' else [])
   try:p=launch([cmd]+args,cwd=root,stdin=inp,stdout=sp.PIPE,stderr=err,start_new_session=True)
-  except OSError as e:done(name+' 启动失败 · '+str(e.errno),46)
+  except OSError as e:done(name+' 启动失败 · '+launch_error(e),46)
   def stop(*_):
    try:terminate(p.pid,signal.SIGTERM)
    except ProcessLookupError:pass
    sys.exit(45)
   for sig in ([] if WIN else [signal.SIGHUP,signal.SIGTERM,signal.SIGALRM]):signal.signal(sig,stop)
   activity=activity_reader(event)
-  text='';final='';partial=False;failed=False
+  text='';final='';partial=False;failed=False;failure_hint=''
   event(note=name+' 已启动，等待公开输出')
   for line in p.stdout:
    try:x=json.loads(line)
@@ -113,7 +120,9 @@ def stream_cli():
      action(event,item.get('id',seq),item.get('status') or ('completed' if kind=='item.completed' else 'in_progress'),item.get('command') or item.get('tool') or k)
     continue
    if kind=='result':
-    failed=bool(x.get('is_error'))
+    failed=bool(x.get('is_error')) or str(x.get('subtype','')).startswith('error')
+    if failed:
+     failure_hint=str(x.get('errors') or x.get('result') or x.get('error') or '')[:4096].lower()
     if isinstance(x.get('result'),str):final=x['result']
    if kind=='stream_event':
     part=x.get('event',{}).get('delta',{})
@@ -141,7 +150,13 @@ def stream_cli():
   if name=='Codex' and os.path.isfile(result):final=open(result,encoding='utf8').read()
   if code or failed or not (final or text).strip():
    err.seek(0);e=err.read().lower()
-   why='额度或速率受限' if b'429' in e or b'quota' in e else '需检查登录' if b'401' in e else '未收到有效结果'
+   hint=failure_hint+' '+e[-4096:].decode('utf8','replace')
+   why='未收到有效结果'
+   if re.search('401|sign in|login|authentication required|未登录',hint):
+    why='登录失效（401），请在当前电脑终端运行 codebuddy，输入 /login 后重试' if name=='CodeBuddy' and '401' in hint else '请检查 CLI 登录状态'
+   elif re.search('429|quota|rate limit',hint):why='额度或速率受限'
+   elif re.search('403|permission denied',hint):why='账号或模型未授权'
+   elif re.search('unknown option|invalid flag',hint):why='当前 CLI 不支持所选参数'
    done(f'{name} · {why}（退出码 {code}）。请核对已执行的操作。',46)
   done(final or text,0)
 
@@ -245,7 +260,7 @@ def interactive():
   modes=[m['id'] for m in s.get('modes',{}).get('availableModes',[])]
   mode='auto' if not vision and not debug and 'auto' in modes and d.get('access')!='ask' else 'default'
   if mode=='auto':call(3,'session/set_mode',sessionId=sid,modeId=mode)
-  event(note='远程完整权限' if debug else '逐次确认' if d.get('access')=='ask' else '原生 Auto' if mode=='auto' else '基础查询自动允许 · 其他授权在圆桌确认')
+  event(note='完整权限' if debug else '逐次确认' if d.get('access')=='ask' else '原生 Auto' if mode=='auto' else '基础查询自动允许 · 其他授权在星枢确认')
   for opt in s.get('configOptions',[]):
    if opt.get('id') in ('effort','thought_level','thinking_level') and d['level'] in [v.get('value') for v in opt.get('options',[])]:
     call(4,'session/set_config_option',sessionId=sid,configId=opt['id'],value=d['level'])
@@ -289,7 +304,7 @@ with tempfile.TemporaryDirectory(prefix="round-") as tmp:
  try:
   proc=launch([cmd]+args,cwd=root or tmp,stdout=sp.PIPE,stderr=sp.PIPE,stdin=sp.PIPE,start_new_session=True)
  except OSError as e:
-  fail("命令参数过长" if e.errno==errno.E2BIG else "无法启动 CLI",errno.errorcode.get(e.errno,"OS error"))
+  fail("命令参数过长" if e.errno==errno.E2BIG else "无法启动 CLI",launch_error(e))
  def stop(*_):
   try:terminate(proc.pid,getattr(signal,"SIGKILL",signal.SIGTERM))
   except ProcessLookupError:pass
@@ -315,7 +330,7 @@ with tempfile.TemporaryDirectory(prefix="round-") as tmp:
   out=response.encode()
   if b"auto-denied" in err or b"headless mode cannot prompt" in err:
    token=" [AGY:"+session+"]" if re.fullmatch("[0-9a-fA-F-]{36}",session) else ""
-   print("Antigravity 需要交互授权，后台模式已拒绝工具请求。请在远程终端核对已完成的步骤，再要求继续并逐项确认。圆桌不会自动重试。"+token)
+   print("Antigravity 需要交互授权，后台模式已拒绝工具请求。请在远程终端核对已完成的步骤，再要求继续并逐项确认。星枢不会自动重试。"+token)
    sys.exit(46)
  if name=="Codex" and not proc.returncode:
   out=open(result,"rb").read() if os.path.isfile(result) else b""
@@ -323,7 +338,7 @@ with tempfile.TemporaryDirectory(prefix="round-") as tmp:
   diagnostic=(err[-8192:]+b"\n"+out[-4096:]).decode("utf8","replace").lower()
   reasons=[
    ("429|quota|rate.limit|resource.exhausted","额度或速率受限"),
-   ("401|unauthenticated|login required|not logged in|authentication required","请重新检查远端 CLI 登录"),
+   ("401|unauthenticated|login required|not logged in|authentication required|sign in to your account|/login","请在当前 Windows 用户下登录 CodeBuddy CLI 后重试" if WIN and name=="CodeBuddy" else "请重新检查 CLI 登录"),
    ("403|permission denied|not permitted|approval required|not trusted|access denied","权限或项目授权受限，请打开远程项目核对"),
    ("context length|context window|too many tokens|prompt too long","上下文过长，请新建任务"),
    ("timeout|timed out|deadline exceeded","CLI 或模型响应超时"),

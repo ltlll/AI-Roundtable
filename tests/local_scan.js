@@ -69,7 +69,7 @@ assert.deepEqual(visible(),[])
 
 // Switching workspaces invalidates a pending local scan.
 scan=button.onclick()
-candidate=originalSSH;detected={Kimi:'2.9.1'}
+candidate={server:'test.example',login:'demo',port:'22',auth:'key'};detected={Kimi:'2.9.1'}
 switchSSH(true)
 assert(button.hidden)
 reply('{"Codex":"stale"}');await scan

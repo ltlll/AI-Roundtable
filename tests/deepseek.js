@@ -7,7 +7,7 @@ const webkit={messageHandlers:{host:{postMessage(a){if(a.op==='load')receive('',
 eval(fs.readFileSync(process.argv[2],'utf8').split('<script>')[1].split('</script>')[0]+`
 ;(async()=>{
 let r=room(),i=rooms.findIndex(a=>a.name==='DeepSeek')
-remoteMode=true;found={Antigravity:true,CodeBuddy:true}
+activeSSH={server:'test.example',login:'demo',port:'22',auth:'key'};remoteMode=true;found={Antigravity:true,CodeBuddy:true}
 r.chair=3;r.members=[3,i];r.bound={root:'/demo'};r.dispatchMode='direct'
 let trace=[],level=3
 webkit.messageHandlers.host.postMessage=a=>{

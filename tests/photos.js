@@ -33,7 +33,7 @@ await first
 assert.equal(calls.length,0);assert(r.list.at(-1).err)
 restorePhotos(r.list.at(-1))
 assert.equal(draft.items.length,2);assert.equal($('q').value,'分析截图')
-fail=false;remoteMode=true
+fail=false;activeSSH={server:'test.example',login:'demo',port:'22',auth:'key'};remoteMode=true
 const second=run()
 assert.equal($('q').value,'')
 $('q').value='下一条';$('q').oninput()

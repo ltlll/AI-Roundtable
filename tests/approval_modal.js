@@ -12,7 +12,7 @@ assert(html.includes('<dialog id=approveRun><h3 id=approveTitle>确认本次执�
 eval(html.split('<script>')[1].split('</script>')[0]+`
 ;(async()=>{
 let r=room(),dialog=$('approveRun'),reply='【请求授权】需要更新环境基线，当前操作暂停。'
-remoteMode=true;found={Codex:true,Kimi:true};r.bound={root:'/demo'};r.dispatchMode='direct';r.limit=1
+activeSSH={server:'test.example',login:'demo',port:'22',auth:'key'};remoteMode=true;found={Codex:true,Kimi:true};r.bound={root:'/demo'};r.dispatchMode='direct';r.limit=1
 const tick=()=>new Promise(resolve=>setImmediate(resolve))
 const respond=async(msg,err=false)=>{receive(calls.at(-1).id,msg,err);await tick()}
 const trace=()=>calls.map(a=>a.who)

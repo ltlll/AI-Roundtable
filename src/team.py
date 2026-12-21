@@ -5,7 +5,7 @@ if WIN:
  import win_runtime
 def launch(argv,**kwargs):
  if WIN:
-  argv=win_runtime.native_args(argv)
+  argv=win_runtime.resolve_cli(argv,kwargs)
   kwargs.pop('start_new_session',None)
   kwargs['creationflags']=sp.CREATE_NO_WINDOW
   if '-p' in argv:
@@ -245,9 +245,9 @@ def run(d):
   for changes in pool.map(worker,jobs):new.update(changes)
  diff=patch(files,new);require(diff and len(diff.encode())<=65000,'差异为空或过大，请缩小任务。')
  git(root,'apply','--check','-',stdin=diff.encode())
- emit('校验','圆桌','git apply --check 已通过。'+('隔离运行：'+d['test'] if d['test'].strip() else '未指定测试命令'))
+ emit('校验','星枢','git apply --check 已通过。'+('隔离运行：'+d['test'] if d['test'].strip() else '未指定测试命令'))
  result,passed=runtest(new,d['test'].strip())
- emit('测试','圆桌',result)
+ emit('测试','星枢',result)
  review,reviewer=lead('独立审查实际 git diff 和测试输出，检查是否满足用户需求和副作用。未测试时仅可评价静态差异，禁止声称已测试。输出 {"approved":true或false,"comment":"中文审查依据及未覆盖项"}。任务：'+task+'\n差异：'+diff+'\n验证命令：'+d['test'][:800]+'\n验证：'+result,lambda x:type(x.get('approved')) is bool and bool(x.get('comment')))
  ready=review['approved'] and (passed or not d['test'].strip())
  return dict(diff=diff,new=new if ready else {},stamp=stamp,ready=ready,review=reviewer+' · '+('通过' if review['approved'] else '未通过')+'\n'+str(review['comment']),test=result)

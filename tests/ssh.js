@@ -13,7 +13,7 @@ webkit.messageHandlers.host.postMessage=a=>{
  if(a.op==='remember')receive(a.id,'ok')
  if(a.op==='scan')receive(a.id,a.server==='bad'?'unavailable':'{"Kimi":"2.9.1"}',a.server==='bad')
 }
-await $('network').onclick();assert.equal($('sshLogin').value,'user')
+await $('network').onclick();assert.equal($('sshLogin').value,'');assert.equal($('sshServer').value,'');assert.equal(knownSSH.length,0)
 fillSSH({server:'Server.Example',login:'user',port:'2222',auth:'password'})
 await scanLAN();assert(!remoteMode);assert(!found.Kimi)
 $('connect').onclick();assert.equal(machine(),'user@server.example:2222');assert.equal(seen.at(-1).auth,'password');assert(found.Kimi)

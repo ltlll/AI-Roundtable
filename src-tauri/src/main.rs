@@ -67,5 +67,5 @@ fn main(){
                 if let Some(mut p)=window.state::<Worker>().0.lock().unwrap().take(){drop(p.stdin.take());let _=p.wait();}
             }
         })
-        .run(tauri::generate_context!()).expect("Unable to start AI Roundtable");
+        .run(tauri::generate_context!()).expect("Unable to start 星枢");
 }
