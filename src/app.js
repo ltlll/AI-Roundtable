@@ -157,19 +157,60 @@ function switchSSH(enable){
  $('network').title=machine()
  $('network').className=remoteMode?'linked':''
 
- $('project').textContent=remoteMode?'↗　打开远程项目':'↗　打开本地项目'
- $('project').title=remoteMode?'在远端目录启动 AI':'启动本机 Antigravity'
  $('paint').textContent=remoteMode?'本机生图':'生图'
  $('rounds').value='2'
  host('load',{remote:remoteMode?'yes':'no'})
 }
+let projectRequest=0
+async function refreshProject(){
+ const token=++projectRequest,r=room(),root=r.bound?.root
+ $('projectReview').hidden=true
+ $('projectBranch').textContent=root?'正在读取 Git 状态…':'绑定目录后可查看 Git 分支和改动'
+ $('projectStats').textContent=$('projectFiles').textContent=''
+ if(!root)return
+ try{
+  const res=await netAsk('team',{remote:remoteMode?'yes':'no',q:JSON.stringify({op:'projectStatus',root})})
+  if(token!==projectRequest||room()!==r||!$('remoteFolder').open)return
+  const data=res.err?{error:res.msg}:JSON.parse(res.msg)
+  if(data.error||data.note){$('projectBranch').textContent=data.error||data.note;return}
+  $('projectBranch').textContent='Git · '+data.branch
+  $('projectStats').textContent=(data.total?'已暂存 '+data.staged+'　未暂存 '+data.modified+'　未跟踪 '+data.untracked:'没有待提交的改动')+'（不含子模块）'
+  $('projectFiles').textContent=data.files.join('\n')+(data.total>data.files.length?'\n另有 '+(data.total-data.files.length)+' 项':'')
+  $('projectReview').hidden=!data.total
+ }catch{if(token===projectRequest)$('projectBranch').textContent='Git 状态读取失败，请刷新'}
+}
 $('project').onclick=()=>{
- if(!remoteMode)return host('project',{folder:room().bound?.root||''})
- $('folder').value=room().bound?.root||'~'
- let namesHere=names.filter(n=>found[n]);if(!namesHere.length)return $('network').onclick()
- options('program',namesHere.map(n=>[n,n]),namesHere.includes(room().channel)?room().channel:namesHere[0])
- $('terminalInfo').textContent=machine()+' · 终端交互模式';$('remoteFolder').showModal()}
-$('launch').onclick=()=>{host('terminal',{who:$('program').value,folder:$('folder').value.trim()});$('remoteFolder').close()}
+ const r=room(),group=!!r.members,root=r.bound?.root,available=names.filter(n=>found[n])
+ $('terminalInfo').textContent=r.name+' · '+machine()
+ $('projectPath').textContent=root||(group?'当前群尚未绑定工作区':'单聊未绑定工作区，可在下方直接启动 AI 终端')
+ $('projectBind').hidden=!group
+ $('projectBind').disabled=busy
+ $('projectBind').textContent=root?'切换工作区':'绑定工作区'
+ $('projectReveal').hidden=remoteMode||!root
+ $('projectRefresh').hidden=!root
+ $('folder').value=root||'~'
+ options('program',available.map(n=>[n,n]),available.includes(r.channel)?r.channel:available[0]||'')
+ $('program').hidden=$('launch').disabled=!available.length
+ $('launch').textContent=remoteMode?'打开 SSH 终端':'启动本机 AI 终端'
+ $('projectError').textContent=available.length?'':'未检测到 AI，请先扫描。'
+ $('remoteFolder').showModal()
+ refreshProject()
+}
+$('projectRefresh').onclick=refreshProject
+$('projectBind').onclick=()=>{$('remoteFolder').close();$('bindProject').onclick()}
+$('projectScan').onclick=()=>{$('remoteFolder').close();$(remoteMode?'network':'scanLocal').onclick()}
+$('projectReview').onclick=()=>{
+ const q=$('q')
+ q.value+=(q.value?'\n':'')+'请只读审查当前工作区的 Git 改动，检查已暂存、未暂存及未跟踪的文件，按风险列出问题、文件位置和验证建议。不要修改文件。'
+ q.oninput();$('remoteFolder').close();q.focus()
+}
+async function projectAction(op,fields){
+ const result=await netAsk(op,{remote:remoteMode?'yes':'no',...fields})
+ if(result.err)$('projectError').textContent=result.msg
+ else $('remoteFolder').close()
+}
+$('projectReveal').onclick=()=>projectAction('revealProject',{folder:room().bound.root})
+$('launch').onclick=()=>projectAction(remoteMode?'terminal':'project',{who:$('program').value,folder:$('folder').value.trim()||'~'})
 $('folderClose').onclick=()=>$('remoteFolder').close()
 
 let rooms=[],idx=2,busy=false,seq=0,jobs={},epoch=0
@@ -739,7 +780,7 @@ function refreshMode(){
  $('autoWork').checked=auto
  for(let k of ['dispatchMode','autoWork','bindProject','getPolicy'])$(k).disabled=busy
  $('target').hidden=$('rounds').hidden=$('delegateToggle').hidden=w||auto
- $('bindProject').textContent=r.bound?'工作设置 · '+(r.bound.root.split('/').pop()||'/'):'设置工作区'
+ $('bindProject').textContent=r.bound?'工作设置 · '+(r.bound.root.split(/[\\/]/).pop()||'/'):'设置工作区'
  $('bindProject').title=machine()+' · '+(r.bound?.root||'未设置工作区')
  let caption=!w?'仅讨论':!r.bound?'请先选择工作区':r.dispatchMode==='code'?'确认后写回':r.access==='read'?'只读 · 指定文件':workAccess(r)==='ask'?'逐次确认 · 直接修改':workAccess(r)==='debug'?'完整权限 · 直接修改':'自动授权 · 直接修改'
  if(w)$('q').placeholder=!r.bound?'先设置工作区，再发送任务':r.dispatchMode==='code'?'输入修改需求，审阅差异后确认写回':(auto?'主持人自动分工':'主持人单独处理')+'，也可 @成员 指定执行人'
@@ -818,7 +859,7 @@ async function workspace(action,dir){
  $('bindRoot').value=a.root
  function add(label,path){let el=document.createElement('button');el.textContent=label;el.onclick=()=>workspace('browse',path);list.append(el)}
  if(a.parent!==a.root)add('↑ 上一级',a.parent)
- for(let n of a.dirs)add('▸ '+n,(a.root==='/'?'':a.root)+'/'+n)
+ for(let n of a.dirs)add('▸ '+n,a.root.replace(/[\\/]$/,'')+(a.root.includes('\\')?'\\':'/')+n)
  msg.textContent=a.more?'仅显示前 200 个目录，可输入完整路径':'当前路径即选中目录，点击保存即可。'
  return}
  let changed=a.root!==r.bound?.root

@@ -131,7 +131,37 @@ def model(w,prompt,level=2):
   if re.search('rate limit|Authentication required|insufficient quota|额度不足',out[:120],re.I):raise RuntimeError()
   return decode(out)
 def js(x):return json.dumps(x,ensure_ascii=False)
+def project_status(root):
+ require(root.is_dir(),'工作区不可访问，请重新选择目录')
+ if not shutil.which('git'):return dict(note='当前机器未安装 Git 或 Git 未加入 PATH')
+ try:
+  result=sp.run(['git','--no-optional-locks','-c','core.fsmonitor=false','-c','core.hooksPath='+os.devnull,
+                 '-C',str(root),'status','--porcelain=v1','-z','--branch','--untracked-files=normal','--ignore-submodules=all'],
+                stdin=sp.DEVNULL,stdout=sp.PIPE,stderr=sp.DEVNULL,timeout=10,
+                creationflags=sp.CREATE_NO_WINDOW if WIN else 0)
+ except sp.TimeoutExpired:return dict(note='Git 状态读取超时，请稍后刷新')
+ if result.returncode:return dict(note='未找到可读的 Git 仓库，请检查目录或 Git 权限')
+ rows=iter(result.stdout.decode('utf-8','replace').split('\0'))
+ branch=next(rows,'')[3:].split('...')[0]
+ staged=modified=untracked=total=0
+ files=[]
+ for row in rows:
+  if not row:continue
+  code=row[:2]
+  if 'R' in code or 'C' in code:next(rows,None)
+  if code=='??':untracked+=1
+  else:
+   staged+=code[0]!=' '
+   modified+=code[1]!=' '
+  total+=1
+  if len(files)<12:files.append(code+'  '+row[3:][:240])
+ return dict(branch=branch,staged=staged,modified=modified,untracked=untracked,total=total,files=files)
+
 def run(d):
+ if d.get('op')=='projectStatus':
+  root=Path(d['root']).expanduser()
+  require(root.is_absolute(),'请先选择工作区')
+  return project_status(root)
  if d.get('op')=='snapshot':
   root=Path(d['root']).expanduser().resolve()
   require(str(root)==d['root'] and root.is_dir(),'请重新确认工作区')

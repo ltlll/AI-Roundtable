@@ -6,11 +6,18 @@ with tempfile.TemporaryDirectory() as tmp:
  root=Path(tmp).resolve()
  run=runpy.run_path(str(r/'team.py'))['run']
  f=root/'demo.txt';f.write_text('one')
+ assert '未找到可读的 Git 仓库' in run(dict(op='projectStatus',root=str(root)))['note']
  assert run(dict(op='snapshot',root=str(root),paths=['demo.txt']))['files']=={'demo.txt':'one'}
  try:run(dict(op='snapshot',root=str(root),paths=['../test']))
  except ValueError:pass
  else:raise AssertionError()
  subprocess.run(['git','init','-q',str(root)],check=True)
+ status=run(dict(op='projectStatus',root=str(root)))
+ assert status['untracked']==1 and status['total']==1 and status['files']==['??  demo.txt']
+ subprocess.run(['git','-C',str(root),'add','demo.txt'],check=True)
+ (root/'extra.txt').write_text('two')
+ status=run(dict(op='projectStatus',root=str(root)))
+ assert status['staged']==1 and status['untracked']==1 and status['total']==2
  g=run.__globals__;base=root/'settings'
  participants=[]
  def mock(w,p,level=2):

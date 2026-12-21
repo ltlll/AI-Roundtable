@@ -242,17 +242,28 @@ def run(a,job):
 def launch(a):
     remote=a['op']=='terminal'
     folder=a.get('folder') or str(HOME)
-    name=BIN[a['who']] if remote else 'agy'
+    name=BIN[a['who']]
+    kwargs={}
     if remote:
         path=folder[2:] if folder.startswith('~/') else '.' if folder=='~' else folder
         command='export PATH="$HOME/.local/bin:$HOME/.kimi-code/bin:$HOME/.npm-global/bin:$PATH"; cd -- '+shlex.quote(path)+' && exec '+name
         if a.get('session'):command+=' --conversation '+str(uuid.UUID(a['session']))
         argv=ssh_args(a);argv.insert(1,'-t');argv.append(command)
-    else:argv=[name]
+    else:
+        path=Path(folder).expanduser()
+        if not path.is_absolute() or not path.is_dir():raise ValueError('工作区不可访问')
+        folder=str(path)
+        if WIN:
+            from win_runtime import resolve_cli
+            argv=resolve_cli([name],kwargs)
+        else:
+            binary=shutil.which(name)
+            if not binary:raise ValueError('未找到对应 CLI，请重新扫描本机 AI')
+            argv=[binary]
     if WIN:
         def ps(x):return "'"+x.replace("'","''")+"'"
         command='& '+' '.join(ps(x) for x in argv)
-        sp.Popen(['powershell.exe','-NoProfile','-NoExit','-EncodedCommand',base64.b64encode(command.encode('utf-16le')).decode()],cwd=None if remote else folder,creationflags=sp.CREATE_NEW_CONSOLE)
+        sp.Popen(['powershell.exe','-NoProfile','-NoExit','-EncodedCommand',base64.b64encode(command.encode('utf-16le')).decode()],cwd=None if remote else folder,creationflags=sp.CREATE_NEW_CONSOLE,**kwargs)
     else:
         script=STORE/('terminal-'+str(uuid.uuid4())+'.command')
         script.write_text('#!/bin/zsh -f\nrm -f -- "$0"\n'+('' if remote else 'cd -- '+shlex.quote(folder)+' || exit 1\n')+'exec '+shlex.join(argv)+'\n')
@@ -305,7 +316,15 @@ def dispatch(a):
         elif WIN:sp.Popen(['explorer.exe','/select,',str(path)])
         else:sp.Popen(['open','-R',str(path)])
         return
-    elif op in ('project','terminal'):launch(a);return
+    elif op in ('project','terminal','revealProject'):
+        if op=='revealProject':
+            path=Path(a['folder'])
+            if a.get('remote')!='no' or not path.is_absolute() or not path.is_dir():raise ValueError('本机工作区不可访问')
+            if WIN:os.startfile(str(path))
+            else:sp.Popen(['/usr/bin/open',str(path)])
+        else:launch(a)
+        if not i:return
+        msg='ok'
     elif op in ('scan','ask','team','vision'):
         if not i or i in jobs or len(jobs)>=8:raise ValueError('任务繁忙，请稍后重试。')
         jobs[i]=job=dict(time=time.monotonic(),limit=150 if op=='scan' else 2400 if op=='team' else 1860 if a.get('workspace') else 600)

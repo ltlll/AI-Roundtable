@@ -29,11 +29,12 @@ FunctionEnd
 Section "星枢"
  SetOutPath "$INSTDIR"
  File /r "${PAYLOAD}/*"
+ File /oname=Xingshu.ico "..\src-tauri\icons\icon.ico"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
- CreateShortcut "$DESKTOP\星枢.lnk" "$INSTDIR\星枢.exe"
- CreateShortcut "$SMPROGRAMS\星枢.lnk" "$INSTDIR\星枢.exe"
+ CreateShortcut "$DESKTOP\星枢.lnk" "$INSTDIR\星枢.exe" "" "$INSTDIR\Xingshu.ico" 0
+ CreateShortcut "$SMPROGRAMS\星枢.lnk" "$INSTDIR\星枢.exe" "" "$INSTDIR\Xingshu.ico" 0
  WriteRegStr HKCU "${UNKEY}" "DisplayName" "星枢"
- WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "4.1.0"
+ WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "4.1.1"
  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\星枢.exe"
  WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
@@ -41,6 +42,7 @@ SectionEnd
 Section "Uninstall"
  Delete "$DESKTOP\星枢.lnk"
  Delete "$SMPROGRAMS\星枢.lnk"
+ Delete "$INSTDIR\Xingshu.ico"
  Delete "$INSTDIR\星枢.exe"
  Delete "$INSTDIR\WebView2Loader.dll"
  Delete "$INSTDIR\libunwind.dll"
