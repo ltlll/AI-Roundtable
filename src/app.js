@@ -360,7 +360,7 @@ function splitHere(m){
 
 function enter(i){
  if(busy)return
- idx=i;let removed=rooms.filter(a=>a.deleted&&!a.channel).length;$('trash').hidden=!removed;$('trash').textContent='已删除群聊 · '+removed;let r=room();$('q').value=r.draft||'';$('nameplate').textContent=r.name
+ idx=i;closeMention();let removed=rooms.filter(a=>a.deleted&&!a.channel).length;$('trash').hidden=!removed;$('trash').textContent='已删除群聊 · '+removed;let r=room();$('q').value=r.draft||'';$('nameplate').textContent=r.name
  if(document.querySelector){document.querySelector('#headingFace')?.remove();if(r.channel){let f=face(r);f.id='headingFace';$('nameplate').before(f)}}
  $('memory').textContent=r.memo?'记忆 ●':'记忆';$('settings').textContent=r.channel?'编辑好友':'群聊设置'
  $('desc').textContent=r.channel?[r.role,r.channel,modelTitle(r.model)||'默认模型',levels[r.effort||'auto'],!r.budget||r.budget==='auto'?'自动上下文':r.budget==='max'?'最大上下文':r.budget+'K'].filter(Boolean).join(' · '):'主持人 '+(rooms[r.chair]?.name||'未设置')+'　·　'+r.members.map(j=>rooms[j].name).join('、')+'　·　并发 '+r.limit
@@ -624,6 +624,7 @@ function request(who,model,q,plan={},workspace=""){
  host('ask',{id,who,workspace,access:workAccess(room()),remote:remoteMode&&who!=='__image'?'yes':'no',model:model||'',q,effort:plan.effort||'',window:plan.window||''})})}
 async function run(retry=null,summary=false){
  if(busy)return
+ closeMention()
  if(!room().channel&&!room().members.length)return editGroup(idx)
  let r=room(),list=r.list,t=$('q').value.trim(),people=r.channel?[idx]:summary?[r.chair]:$('target').value!==''?[Number($('target').value)]:r.members
  if(!retry&&!summary){
@@ -682,10 +683,108 @@ async function run(retry=null,summary=false){
  busy=false;draw()}
 $('go').onclick=()=>{if(!busy)return run();let interrupted=!!live;if(live){finishPermit();clearInterval(live.timer);live=null}epoch++;cancelPhotoRun();host('stop');for(let f of Object.values(jobs))f({msg:'已停止',err:true});jobs={};for(let m of room().list)if(m.pending)Object.assign(m,{pending:false,err:true,text:'已停止',label:'已停止'});if(interrupted)room().list.push({who:'星枢',label:'已停止',text:room().dispatchMode==='direct'?'已停止等待。命令可能仍在运行，已发生的修改不会回滚。':'已停止等待，未写回项目。已发出的模型请求可能仍消耗额度。',dispatch:true,transient:true});busy=false;save();draw()}
 $('sum').onclick=()=>run(null,true);$('sum').title='由本群主持人整理总结'
-$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();run()}}
-$('q').oninput=()=>{room().draft=$('q').value;save()}
+let mentionItems=[],mentionSel=0,mentionOn=false
+const mentionOpen=()=>mentionOn
+function closeMention(){mentionOn=false;mentionItems=[];mentionSel=0;$('mentionMenu').hidden=true}
+function mentionQuery(){
+ let q=$('q'),v=q.value||'',pos=q.selectionStart??v.length,before=v.slice(0,pos)
+ for(let i=before.length-1;i>=0;i--){
+  let c=before[i]
+  if(c==='@'||c==='＠'){
+   if(i===0||/[\s，。、；：？！,.;:?!（）()【】\[\]《》「」"“”‘’'~～]/.test(before[i-1]))return {start:i,kw:before.slice(i+1)}
+   return null
+  }
+  if(/\s/.test(c))return null
+ }
+ return null
+}
+function mentionFilter(kw){
+ let r=room()
+ if(!r.members)return []
+ let list=r.members.filter(j=>rooms[j]&&!rooms[j].deleted)
+ kw=kw.toLowerCase()
+ if(!kw)return list
+ let rank=j=>{
+  let name=(rooms[j].name||'').toLowerCase(),sub=((rooms[j].role||'')+' '+(rooms[j].channel||'')).toLowerCase()
+  return name.startsWith(kw)?0:name.includes(kw)?1:sub.includes(kw)?2:-1
+ }
+ return list.map(j=>[rank(j),j]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]).map(x=>x[1])
+}
+function renderMention(){
+ let menu=$('mentionMenu')
+ menu.replaceChildren()
+ mentionItems.forEach((j,i)=>{
+  let a=rooms[j],b=el('button','',i===mentionSel?'active':'')
+  b.type='button'
+  b.append(face(a),el('span',a.name),el('small',a.role||a.channel||''))
+  b.onmousedown=e=>{e.preventDefault();pickMention(i)}
+  b.onclick=()=>pickMention(i)
+  menu.append(b)
+ })
+ menu.children?.[mentionSel]?.scrollIntoView?.({block:'nearest'})
+}
+function refreshMention(){
+ let query=room().members?mentionQuery():null
+ let items=query?mentionFilter(query.kw):[]
+ if(!items.length)return closeMention()
+ mentionItems=items;mentionSel=0
+ renderMention()
+ $('mentionMenu').hidden=false;mentionOn=true
+}
+function moveMention(step){
+ if(!mentionItems.length)return
+ mentionSel=(mentionSel+step+mentionItems.length)%mentionItems.length
+ renderMention()
+}
+function pickMention(i=mentionSel){
+ let j=mentionItems[i]
+ if(j===undefined)return
+ let q=$('q'),query=mentionQuery()
+ closeMention()
+ if(!query)return
+ let v=q.value||'',pos=q.selectionStart??v.length
+ let insert='@'+rooms[j].name+' '
+ q.value=v.slice(0,query.start)+insert+v.slice(pos)
+ let caret=query.start+insert.length
+ q.setSelectionRange?.(caret,caret)
+ q.focus?.()
+ room().draft=q.value;save()
+}
+$('q').onkeydown=e=>{
+ if(mentionOpen()){
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();moveMention(e.key==='ArrowDown'?1:-1);return}
+  if((e.key==='Enter'||e.key==='Tab')&&!e.isComposing){e.preventDefault();pickMention();return}
+  if(e.key==='Escape'){e.preventDefault();closeMention();return}
+ }
+ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();run()}
+}
+$('q').oninput=()=>{room().draft=$('q').value;save();refreshMention()}
+$('q').onblur=()=>closeMention()
 let configRev='',teamWorking=false,proposal=null,activePolicy,locationKey=''
-const modelsTeam=['Kimi','deepseek-v4.1-flash','hy4flash-free','hy4flash','gpt-6.2-sol','gpt-6.3-astra']
+// CodeBuddy 可执行模型：常用模型排前面，其余预设模型随后，均与 team.py 的 routes 白名单一致
+const codebuddyCommon='deepseek-v4.1-flash deepseek-v4-pro hy4flash-free hy4flash hy4std glm-5.4 minimax-m4 mimo-v2.6-pro step-5'.split(' ')
+const codebuddyExtra='glm-5.3 glm-5.3-flash glm-5.3-flashx glm-5.2 minimax-m3.1-flash minimax-m3-pay space-bunny kimi-k3.1-pro-highspeed kimi-k3.1-pro kimi-k3-2 kimi-k2.8-preview'.split(' ')
+// L0–L4 难度等级的名称与适用场景说明
+const levelNames=['极简杂活','简单编码','日常开发','复杂调试','技术攻坚']
+const levelDesc=['机械替换、样板生成、文本提取、格式整理','单文件小改动、简单脚本、补注释或小段代码','常规功能开发、文档编写、常见 Bug 调试','跨文件改造、复杂业务逻辑、疑难问题排查','核心架构设计、高难重构、深度根因与关键审查']
+// 当前机器（本机或 SSH）已检测到 CLI 时对应的可选模型；未扫描或未检测到任何 CLI 时返回 null，由调用方回退到全部模型
+function detectedModels(){
+ let list=[]
+ if(found.Antigravity)list.push('Antigravity')
+ if(found.Kimi)list.push('Kimi')
+ if(found.Codex)list.push('Codex','gpt-6.2-sol','gpt-6.3-astra')
+ if(found.CodeBuddy)list.push(...codebuddyCommon,...codebuddyExtra)
+ return list.length?list:null
+}
+// 未检测到 CLI 时的完整候选，保证任何情况下都能编辑规则
+const allRouteModels=()=>['Antigravity','Kimi','Codex','gpt-6.2-sol','gpt-6.3-astra',...codebuddyCommon,...codebuddyExtra]
+// 下拉项可读名：标注模型所属渠道；deepseek-v4.1-flash 沿用 DeepSeek 智能选择的展示名
+function routeLabel(m){
+ if(m==='Codex')return 'Codex（默认）'
+ if(m==='Antigravity'||m==='Kimi')return m
+ let base=m==='deepseek-v4.1-flash'?modelTitle(teamDeep()):m
+ return base+' · '+(m.startsWith('gpt-')?'Codex':'CodeBuddy')
+}
 function teamLock(v,stop=false){
  teamWorking=v
  document.querySelectorAll('#workbench input,#workbench textarea,#workbench select,#workbench button').forEach(b=>b.disabled=v)
@@ -711,29 +810,42 @@ $('refreshQuota').onclick=async()=>{
  activePolicy.quota=a.quota;headline();reportTeam('')
 }
 function headline(){let c=activePolicy;$('leadInfo').textContent=c.lead+' 总控 · '+c.backup+' 备用 · 并发 '+c.parallel+' · Kimi 判断 '+c.quota}
+// 顶部展示当前机器已检测到的可用 CLI；未扫描或为空时提示并回退展示全部模型
+function policyAvailability(){
+ let available=names.filter(n=>found[n])
+ $('policyCLI').textContent=available.length?'当前可用 CLI：'+available.join('、'):'尚未在当前机器扫描到可用 CLI，已列出全部模型供编辑。请先「扫描本机 AI」或连接 SSH 后重新扫描。'
+}
 function listPolicy(c){
  $('lead').value=c.lead;$('parallel').value=c.parallel;$('override').checked=c.allowOverride;$('escalate').checked=c.escalate
+ policyAvailability()
+ let detected=detectedModels()||allRouteModels()
  $('routes').replaceChildren()
  c.routes.forEach((row,i)=>{
- let line=el('div','','route');line.append(el('span','L'+i+' · '+['极简杂活','简单编码','日常开发','复杂调试','技术攻坚'][i]))
+ let line=el('div','','route')
+ let head=el('span');head.append(el('b','L'+i+' · '+levelNames[i]),el('small',levelDesc[i]));line.append(head)
+ // 已保存但当前机器未检测到对应 CLI 的模型保留在候选中并标注，避免打开编辑时丢失原配置
+ let missing=row.filter(m=>m&&!detected.includes(m))
  for(let j=0;j<3;j++){let sel=el('select');sel.id='priority'+i+j
- for(let x of (j?['',...modelsTeam]:modelsTeam))sel.append(new Option(x==='deepseek-v4.1-flash'?modelTitle(teamDeep()):x||'不使用',x))
+ for(let x of (j?['',...detected,...missing]:[...detected,...missing]))sel.append(new Option(x===''?'不使用':routeLabel(x)+(missing.includes(x)?'（当前未检测到 CLI）':''),x))
  sel.value=row[j]||'';line.append(sel)}
  $('routes').append(line)})
 }
 function resetProposal(){proposal=null;$('applyTeam').hidden=true;$('report').hidden=true;$('report').textContent=''}
-$('crew').onclick=async()=>{
+// editPolicy 为 true 时（群聊工具栏「派遣安排」）直接展开规则编辑区；「✦ 团队协作」保持默认折叠
+async function openWorkbench(editPolicy){
  if(busy||teamWorking)return
  let key=remoteMode?endpoint(activeSSH):'本机'
  if(locationKey!==room()){for(let id of ['repository','paths','assignment','checks'])$(id).value='';locationKey=room()}
  let binding=room().bound;if(binding){$('repository').value=binding.root;$('paths').value=binding.paths.join('\n');$('checks').value=binding.test}
- $('place').textContent=key;$('leadInfo').textContent='';$('routes').replaceChildren();$('policy').open=false;configRev='';resetProposal()
+ $('place').textContent=key;$('leadInfo').textContent='';$('routes').replaceChildren();$('policy').open=!!editPolicy;configRev='';resetProposal()
  $('workbench').showModal();quotaRead()
  let c=await invokeTeam({op:'get'},'读取当前机器上的规则与额度…')
  if(c.error)return reportTeam(c.error)
  configRev=c.rev;activePolicy={...c.cfg,quota:c.quota}
  listPolicy(c.cfg);headline();teamLock(false);reportTeam('')
+ if(editPolicy)$('policy').scrollIntoView?.({block:'nearest'})
 }
+$('crew').onclick=()=>openWorkbench(false)
 $('savePolicy').onclick=async()=>{
  let lead=$('lead').value
  let routes=Array.from({length:5},(_,i)=>[0,1,2].map(j=>$('priority'+i+j).value).filter(Boolean))
@@ -1019,7 +1131,8 @@ function policyText(a){
 async function policyReport(){
  let key=beginRun('读取当前规则')
  try{let a=await teamChat({op:'get'});if(key===epoch)record('星枢','实际派遣配置',a.error||policyText(a),{transient:true})}finally{if(key===epoch)doneRun()}}
-$('getPolicy').onclick=policyReport
+// 「派遣安排」按钮直接打开可编辑规则界面；在聊天中输入「派遣安排」仍走 policyReport 输出只读摘要
+$('getPolicy').onclick=()=>openWorkbench(true)
 function matchesWorkspace(m){let b=room().bound;return room().dispatchMode==='code'&&room().access!=='read'&&b&&m.root===b.root&&m.patch?.paths?.every(p=>b.paths.includes(p))}
 function inspect(m){
  viewing=m

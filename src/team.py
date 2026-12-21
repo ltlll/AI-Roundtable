@@ -21,7 +21,7 @@ home=Path.home()
 base=home/'.ai-roundtable-v4'
 os.environ['PATH']=os.pathsep.join([str(home/x) for x in ['.local/bin','.kimi-code/bin','.npm-global/bin','.bun/bin']]+['/usr/local/bin','/opt/homebrew/bin',os.environ['PATH']])
 cfgfile=base/'dispatch.json'
-routes=['hy4flash-free','hy4flash','deepseek-v4.1-flash','Kimi','gpt-6.2-sol','gpt-6.3-astra']
+routes=['Antigravity','Kimi','Codex','gpt-6.2-sol','gpt-6.3-astra','hy4flash-free','hy4flash','hy4std','deepseek-v4.1-flash','deepseek-v4-pro','glm-5.4','glm-5.3','glm-5.3-flash','glm-5.3-flashx','glm-5.2','minimax-m4','minimax-m3.1-flash','minimax-m3-pay','mimo-v2.6-pro','step-5','space-bunny','kimi-k3.1-pro-highspeed','kimi-k3.1-pro','kimi-k3-2','kimi-k2.8-preview']
 events=[]
 gate=threading.Lock()
 local=threading.local()
@@ -116,7 +116,7 @@ def model(w,prompt,level=2):
    env['KIMI_MODEL_THINKING_EFFORT']='low' if level<=1 else 'high' if level==2 else 'max'
    cmd=['kimi','-p',prompt]
   elif w.startswith('gpt-') or w=='Codex':
-   cmd=['codex','exec','--ephemeral','--skip-git-repo-check','-s','read-only','-m',w if w!='Codex' else routes[-1],'-c','model_reasoning_effort="'+('xhigh' if level==4 else 'high')+'"','-o',str(result),'-'];q=prompt
+   cmd=['codex','exec','--ephemeral','--skip-git-repo-check','-s','read-only','-m',w if w!='Codex' else 'gpt-6.3-astra','-c','model_reasoning_effort="'+('xhigh' if level==4 else 'high')+'"','-o',str(result),'-'];q=prompt
   else:cmd=['codebuddy','--tools','','--model',w,'-p',prompt]
   proc=launch(cmd,cwd=td,env=env,stdin=sp.PIPE,stdout=sp.PIPE,stderr=sp.DEVNULL,start_new_session=True)
   active.add(proc)

@@ -51,7 +51,10 @@ if debug:
  if name=="Codex":
   i=args.index("-s")
   args[i:i+2]=["--dangerously-bypass-approvals-and-sandbox"]
- elif name=="Kimi":args.insert(0,"--yolo")
+ elif name=="Kimi":
+  try:ver=sp.run([cmd,"--version"],stdin=sp.DEVNULL,capture_output=True,text=True,timeout=5,creationflags=sp.CREATE_NO_WINDOW if WIN else 0).stdout.strip()
+  except Exception:ver=""
+  if not ("-p" in args and re.match(r"^(?:kimi\s+version\s+)?[2-9]\.",ver,re.I)):args.insert(0,"--yolo")
  elif name=="CodeBuddy":args.insert(0,"--dangerously-skip-permissions")
 
 structured=bool(root and name=="Antigravity")
@@ -156,7 +159,7 @@ def stream_cli():
     why='登录失效（401），请在当前电脑终端运行 codebuddy，输入 /login 后重试' if name=='CodeBuddy' and '401' in hint else '请检查 CLI 登录状态'
    elif re.search('429|quota|rate limit',hint):why='额度或速率受限'
    elif re.search('403|permission denied',hint):why='账号或模型未授权'
-   elif re.search('unknown option|invalid flag',hint):why='当前 CLI 不支持所选参数'
+   elif re.search('unknown option|invalid flag|cannot combine',hint):why='当前 CLI 不支持所选参数'
    done(f'{name} · {why}（退出码 {code}）。请核对已执行的操作。',46)
   done(final or text,0)
 
@@ -344,7 +347,7 @@ with tempfile.TemporaryDirectory(prefix="round-") as tmp:
    ("timeout|timed out|deadline exceeded","CLI 或模型响应超时"),
    ("503|502|overloaded|unavailable|capacity","模型服务暂不可用"),
    ("connection|network|no such host|tls handshake","远端网络连接异常"),
-   ("invalid flag|unknown option|unknown flag|invalid argument|unsupported","CLI 参数或模型不兼容"),
+   ("invalid flag|unknown option|unknown flag|invalid argument|unsupported|cannot combine","CLI 参数或模型不兼容"),
    ("no space left","远端磁盘空间不足")]
   reason=next((msg for pattern,msg in reasons if re.search(pattern,diagnostic)),None)
   fail(reason or ("进程被信号终止" if proc.returncode<0 else "CLI 未正常结束，请在远程终端查看详情" if proc.returncode else "CLI 没有返回正文"),"退出码 "+str(proc.returncode))

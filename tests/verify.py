@@ -37,3 +37,21 @@ assert route(order,'deepseek-auto',2)==order
 assert route(order,'deepseek-auto',3)==['Kimi','deepseek-v4-pro','Codex']
 assert route(order,'deepseek-v4.1-flash',4)==order
 assert route(['Codex'],'deepseek-auto',4)==['Codex']
+
+validate=g['validate']
+def cfg(routes,**kw):
+ d=dict(lead='Antigravity',backup='Codex',parallel=1,allowOverride=True,escalate=True,routes=routes);d.update(kw);return d
+good=cfg([['Antigravity'],['Kimi'],['Codex','gpt-6.2-sol','gpt-6.3-astra'],['glm-5.4','deepseek-v4-pro','hy4std'],['kimi-k3.1-pro','minimax-m4','step-5']])
+assert validate(good) is good
+def rejected(routes,**kw):
+ try:validate(cfg(routes,**kw))
+ except ValueError:return
+ raise AssertionError(routes)
+rejected([['Antigravity'],['Kimi'],['gpt-9'],['glm-5.4'],['Kimi']])
+rejected([['Antigravity'],['Kimi'],['GLM-5.4'],['glm-5.4'],['Kimi']])
+rejected([['glm-5.4','glm-5.4'],['Kimi'],['Codex'],['Kimi'],['Antigravity']])
+rejected([['Antigravity'],['Kimi'],['Codex'],['Kimi']])
+rejected([['Antigravity'],[],['Codex'],['Kimi'],['Kimi']])
+rejected([['Kimi']]*5,parallel=5)
+rejected([['Kimi']]*5,lead='Kimi',backup='Codex')
+print('route validation passed')

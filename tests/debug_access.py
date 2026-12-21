@@ -27,4 +27,16 @@ with tempfile.TemporaryDirectory() as tmp:
             enabled = access=='debug'
             assert (flag in argv)==enabled, (name, access, argv)
             if exe=='codex': assert ('workspace-write' in argv)!=enabled
-print('16 CLI permission checks passed')
+    # Kimi 2.x forbids combining --yolo with -p; verify --yolo is omitted.
+    kimi_stub = folder/'kimi'
+    kimi_stub.write_text('#!/bin/sh\nif [ "$1" = "--version" ]; then echo "2.10.1"; exit 0; fi\nprintf "%s\\n" "$@" > "$HOME/argv"\n')
+    kimi_stub.chmod(0o700)
+    log = home/'argv'
+    if log.exists(): log.unlink()
+    data = dict(who='Kimi',lab=True,access='debug',action='ask',root=str(home),
+                args=['-p','test'],interactive=False,progress=True,input='',level='low')
+    subprocess.run([sys.executable,'src/lan.py'],input=json.dumps(data)+'\n',
+                   text=True,env=dict(os.environ,HOME=str(home)),capture_output=True,timeout=45)
+    argv = log.read_text().splitlines()
+    assert '--yolo' not in argv and '-p' in argv, argv
+print('17 CLI permission checks passed')
